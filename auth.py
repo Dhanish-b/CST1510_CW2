@@ -1,13 +1,4 @@
-"""
-auth.py - Week 9: register and log in from the terminal.
-
-Passwords are hashed with bcrypt. Users are kept in DATA/users.txt, one per line: username,hash
-
-Run it:  python auth.py
-"""
-
 from pathlib import Path
-
 import bcrypt
 
 USERS_FILE = Path(__file__).parent / "DATA" / "users.txt"
@@ -41,10 +32,28 @@ def user_exists(username, path=USERS_FILE):
 def register_user(username, password, path=USERS_FILE):
     """Add a new user. Returns (True or False, a message)."""
     username = username.strip()
-    if username == "" or "," in username:
+    if not username or "," in username:
         return False, "Username cannot be empty or contain a comma."
+    if len(username) < 3:
+        return False,"Username must be at least 3 characters."
+    if not username.isalnum():
+        return False,"Username must contain only letters and numbers."
     if len(password) < 8:
-        return False, "Password must be at least 8 characters."
+        return False,"Password must be at least 8 characters."
+    if password == username:
+        return False,"Password cannot be the same as the username."
+    if password.strip() =="":
+        return False, "Password cannot be empty."
+    if not any (c.islower() for c in password):
+        return False,"Password must contain at least one lowercase letter."
+    if not any (c.isupper() for c in password):
+        return False,"Password must contain at least one uppercase letter."
+    if not any (c.isdigit()for c in password):
+        return False, "Password must contain at least a digit."
+    if not any (c.isalnum() for c in password[1:]):
+        return False, "Password must contain at least one alphanumeric character."
+    if any(c.isspace() for c in password):
+        return False,"Password cannot contain spaces."
     if user_exists(username, path):
         return False, "That username is already taken."
 
@@ -70,20 +79,83 @@ def login_user(username, password, path=USERS_FILE):
 def main():
     """A small menu to try it out."""
     while True:
+        print("\n===== USER AUTHENTICATION =====")
         print("\n1. Register\n2. Log in\n3. Exit")
-        choice = input("> ")
+        choice = input("Choose an option: ")
+        #exit the program 
         if choice == "3":
             print("Goodbye!")
             break
-        if choice in ("1", "2"):
-            name = input("Username: ")
-            password = input("Password: ")
-            if choice == "1":
-                ok, message = register_user(name, password)
-            else:
-                ok, message = login_user(name, password)
-            print(("OK: " if ok else "NO: ") + message)
+        # Register a new user 
+        elif choice == "1":
+            print("\n REGISTRATION")
+            while True:
+             print("\nUsername must be: ")
+             print(" - At least 3 characters")
+             print(" - No special character can be used.")
+             print(" - Must be  unique")
+             username = input("Enter Username: ")
+             #checks username 
+             if not username.strip():
+                print("ERROR: Username cannot be empty.")
+                continue
+             if len(username.strip()) < 3:
+                 print("ERROR: Username must be at least 3 characters.")
+                 continue
+             if not username.isalnum():
+                 print("ERROR: Username must contain only letters and numbers.")
+                 continue
+             if user_exists(username):
+                 print("ERROR: That username is already exists.Try another.")
+                 continue
+             break 
+            #password requirements
+            while True:
+    
+             print("\nPassword must be: ")
+             print("- At least 8 characters long")
+             print("- one lowercase letter ")
+             print("- one uppercase letter")
+             print("- one digit")
+             print("- one special character")
+             print("- cannot contain spaces")
 
+             password = input("Enter Password: ")
+             #validate password usinmg function register user
+             ok, message = register_user(username, password)
+             if not ok:
+                 print("ERROR: " , message)
+                 print("Please enter your password again")
+                 continue
+             confirm_password = input("Confirm Password: ")
+
+             if password != confirm_password:
+                 print("ERROR: Passwords do not match.")
+                 print("Please enter your password again")
+                 continue
+             
+             print ("Registration successful!",message)
+             break
+            #Login a user 
+        elif choice == "2":
+            print("/n===== LOGIN =====")
+            while True:
+              username = input("Enter Username: ")
+              password = input("Enter Password: ")
+              ok, message = login_user(username, password)
+              if ok:
+                    print("Login successful!", message)
+                    break
+              else:
+                    print("ERROR: " , message)
+                    print("Please try again.")
+                    retry = input("Would you like to try again? (yes/no): ").lower()
+                    if retry != "yes":
+                        break
+        #Invalid menu
+        else:
+           print("Invalid choice. Chose 1, 2, or 3.")
 
 if __name__ == "__main__":
     main()
+
